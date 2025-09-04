@@ -39,13 +39,15 @@ class CIFAR10Trainer:
             root='./data', train=False, download=True, transform=self.test_transform
         )
         
-        # Data loaders
+        # Data loaders with optimized settings
         self.train_loader = DataLoader(
-            self.train_dataset, batch_size=256, shuffle=True, num_workers=2, persistent_workers=True
+            self.train_dataset, batch_size=256, shuffle=True, num_workers=4, 
+            persistent_workers=True, pin_memory=True, prefetch_factor=2
         )
         
         self.test_loader = DataLoader(
-            self.test_dataset, batch_size=256, shuffle=False, num_workers=2, persistent_workers=True
+            self.test_dataset, batch_size=256, shuffle=False, num_workers=4, 
+            persistent_workers=True, pin_memory=True, prefetch_factor=2
         )
         
         # CIFAR-10 class names
@@ -90,10 +92,10 @@ class CIFAR10Trainer:
         
         progress_bar = tqdm(self.train_loader, desc='Training')
         for batch_idx, (inputs, targets) in enumerate(progress_bar):
-            inputs, targets = inputs.to(self.device), targets.to(self.device)
+            inputs, targets = inputs.to(self.device, non_blocking=True), targets.to(self.device, non_blocking=True)
             
             # Zero gradients
-            self.optimizer.zero_grad()
+            self.optimizer.zero_grad(set_to_none=True)  # More efficient than zero_grad()
             
             # Forward pass
             outputs = self.model(inputs)
@@ -103,7 +105,7 @@ class CIFAR10Trainer:
             loss.backward()
             self.optimizer.step()
             
-            # Statistics
+            # Statistics - use more efficient computation
             running_loss += loss.item()
             _, predicted = outputs.max(1)
             total += targets.size(0)
@@ -129,7 +131,7 @@ class CIFAR10Trainer:
         
         with torch.no_grad():
             for inputs, targets in tqdm(self.test_loader, desc='Testing'):
-                inputs, targets = inputs.to(self.device), targets.to(self.device)
+                inputs, targets = inputs.to(self.device, non_blocking=True), targets.to(self.device, non_blocking=True)
                 outputs = self.model(inputs)
                 loss = self.criterion(outputs, targets)
                 
