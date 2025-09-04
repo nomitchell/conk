@@ -40,7 +40,7 @@ class Phase1Analyzer:
         
         if os.path.exists(self.model_path):
             print(f"Loading model from {self.model_path}")
-            checkpoint = torch.load(self.model_path, map_location=self.device)
+            checkpoint = torch.load(self.model_path, map_location=self.device, weights_only=False)
             model.load_state_dict(checkpoint['model_state_dict'])
             print(f"Loaded model with accuracy: {checkpoint['accuracy']:.2f}%")
         else:

@@ -207,7 +207,7 @@ class CIFAR10Trainer:
     
     def load_checkpoint(self, filename):
         """Load model checkpoint"""
-        checkpoint = torch.load(filename, map_location=self.device)
+        checkpoint = torch.load(filename, map_location=self.device, weights_only=False)
         self.model.load_state_dict(checkpoint['model_state_dict'])
         
         if 'optimizer_state_dict' in checkpoint:
